@@ -1,0 +1,17 @@
+ {
+    "sensor": {
+      "auto_calibrate": true,
+      "auto_background": true,
+      "enable_marker_tracking": true
+    },
+    "display": {
+      "enabled": true
+    },
+    "recording": {
+      "save_marker_image": true,
+      "save_xyz": true,
+      "save_force6d": true,
+      "save_slip": true,
+      "save_preview": true
+    }
+  }
