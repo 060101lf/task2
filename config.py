@@ -153,6 +153,26 @@ class StepRuleConfig:
 
 
 @dataclass
+class SamplingConfig:
+    enabled: bool = True
+    balance_phase: bool = True
+    balance_event: bool = True
+    balance_direction: bool = True
+    downsample_free_ratio: float = 0.3
+    downsample_surface_contact_ratio: float = 0.5
+    min_samples_ratio: float = 0.1
+    oversample_jammed_ratio: float = 1.5
+    oversample_event_ratio: float = 2.0
+    min_consistency_score: float = 0.5
+    filter_extreme_values: bool = True
+    delta_x_extreme_thresh: float = 2.0
+    moment_extreme_thresh: float = 15.0
+    preserve_episode_boundary: bool = True
+    min_episode_length: int = 30
+    save_sampling_report: bool = True
+
+
+@dataclass
 class TrainConfig:
     data_path: str = ""
     output_dir: str = "./outputs"
@@ -161,6 +181,7 @@ class TrainConfig:
     split: SplitConfig = field(default_factory=SplitConfig)
     models: ModelConfig = field(default_factory=ModelConfig)
     step_rule: StepRuleConfig = field(default_factory=StepRuleConfig)
+    sampling: SamplingConfig = field(default_factory=SamplingConfig)
 
 
 def _parse_simple_yaml_like(path: Path) -> Dict[str, Any]:

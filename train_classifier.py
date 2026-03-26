@@ -1,17 +1,19 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 import joblib
 
-from config import load_training_config
+from config import LabelConfig, load_training_config
 from dataset import drop_empty_string_labels, ensure_episode_column, load_feature_table
 from encoders import decode_with_label_encoder, encode_with_label_encoder, fit_label_encoder
 from features import augment_feature_table, classifier_feature_list
 from metrics import evaluate_classification, feature_importance_dict, save_classification_outputs
 from models import make_classifier
 from pipelines import make_numeric_pipeline, pipeline_supports_scaling
+from sample_for_training import DataSampler
 from splitters import split_by_episode
 from utils import ensure_dir, write_json
 
@@ -21,6 +23,7 @@ def parse_args():
     parser.add_argument("--data", required=True, help="Input frame-level feature table.")
     parser.add_argument("--config", default=None, help="Optional training config path.")
     parser.add_argument("--output", default=None, help="Output directory override.")
+    parser.add_argument("--no-sampling", action="store_true", help="Disable sampling even if config enables it.")
     return parser.parse_args()
 
 
@@ -82,6 +85,13 @@ def main() -> None:
     df = ensure_episode_column(df, cfg.labels)
     df = drop_empty_string_labels(df, [cfg.labels.phase, cfg.labels.event])
     df = augment_feature_table(df, cfg.labels)
+
+    sampling_report = None
+    if cfg.sampling.enabled and not args.no_sampling:
+        sampler = DataSampler(df, cfg.labels, cfg.sampling)
+        df, sampling_report = sampler.sample()
+        print(f"Sampling applied: {len(df)} samples after sampling")
+
     feature_names = classifier_feature_list(df, cfg.features)
 
     output_root = ensure_dir(Path(cfg.output_dir))
@@ -117,13 +127,17 @@ def main() -> None:
             "labels": {"phase": cfg.labels.phase, "event": cfg.labels.event},
         },
     )
+    run_summary = {
+        "phase_trained": phase_artifact is not None,
+        "event_trained": event_artifact is not None,
+        "output_dir": str(output_dir),
+        "sampling_applied": sampling_report is not None,
+    }
+    if sampling_report:
+        run_summary["sampling_report"] = sampling_report
     write_json(
         reports_dir / "classifier_run_summary.json",
-        {
-            "phase_trained": phase_artifact is not None,
-            "event_trained": event_artifact is not None,
-            "output_dir": str(output_dir),
-        },
+        run_summary,
     )
     print(f"Saved classifier artifacts to {output_dir}")
 
